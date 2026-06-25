@@ -1,6 +1,9 @@
 package com.nocturne.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -51,3 +54,8 @@ fun fmtTime(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(s / 60, s % 60)
 }
+
+/** True when the device is currently in landscape. Recomposes on rotation. */
+@Composable
+fun isLandscape(): Boolean =
+    LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE

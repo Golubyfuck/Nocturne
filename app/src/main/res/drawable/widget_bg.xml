@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <!-- White solid so the runtime background tint (via RemoteViews.setColorStateList)
+         re-colors the rounded shape cleanly. -->
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="20dp" />
+</shape>

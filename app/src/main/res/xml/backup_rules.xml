@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto-backup rules. We back up the user's chosen settings + profile + playlists, but skip
+  cached artwork / lyrics (they can be re-fetched on a new device) and the per-process
+  widget snapshot.
+-->
+<full-backup-content>
+    <include domain="sharedpref" path="nocturne.xml" />
+    <include domain="sharedpref" path="nocturne_profile.xml" />
+    <include domain="file" path="playlists.json" />
+    <exclude domain="sharedpref" path="nocturne_widget.xml" />
+    <exclude domain="file" path="artists/" />
+    <exclude domain="file" path="albums/" />
+    <exclude domain="file" path="lyrics/" />
+    <exclude domain="file" path="genres/" />
+    <exclude domain="file" path="profile/avatar.jpg" />
+</full-backup-content>

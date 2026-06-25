@@ -83,6 +83,8 @@ data class DspSettings(
     val preampDB: Double = 0.0,
     val bands: List<EqBand> = emptyList(),
     val hearing: HearingConfig = HearingConfig(),
+    /** When true, the audio processor folds stereo channels into a mono mix and sends it to both ears. */
+    val monoMix: Boolean = false,
 )
 
 /** Immutable compiled snapshot handed to the audio thread. */

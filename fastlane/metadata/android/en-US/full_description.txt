@@ -1,0 +1,16 @@
+Nocturne is a local music player for people who care about how their music sounds.
+
+Highlights
+- 7-band graphic EQ with preamp and built-in presets (Flat / Rock / Jazz / Vocal / Bass+ / Treble+ / Classical).
+- Per-ear hearing compensator with the half-gain rule so you can dial in your own audiogram.
+- Bass + treble macro sliders for when you just want one knob.
+- A/B compare to flat, mono mix, crossfade, sleep timer, headphone safety limiter.
+- "Listen with me" — sync playback with a nearby phone over Wi-Fi or a local hotspot.
+- Aurora-themed home screen, glass-morphism chrome, light/dark album-cover-aware UI, landscape layout.
+- Cover art and artist photos fetched and cached from Deezer + Wikipedia (opt-in).
+- Cached lyrics from LRCLIB (opt-in).
+- Listening stats with daily streak, top artists, top albums, year-so-far summary.
+- Russian and English UI.
+- Home-screen widget that tints itself to match the current album.
+
+No telemetry. No accounts. No ads. Everything stays on your device.

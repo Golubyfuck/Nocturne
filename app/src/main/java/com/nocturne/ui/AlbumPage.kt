@@ -19,8 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -55,9 +59,13 @@ import java.io.File
 @Composable
 fun AlbumPage(vm: PlayerViewModel, album: String, artist: String, tracks: List<Track>, onBack: () -> Unit, onOpenNowPlaying: () -> Unit) {
     val context = LocalContext.current
+    val str = LocalStrings.current
     val localArt = remember(tracks) { tracks.firstOrNull { it.albumArtUri != null }?.albumArtUri }
     var info by remember(album, artist) { mutableStateOf<AlbumInfo?>(null) }
     var loading by remember(album, artist) { mutableStateOf(true) }
+    var bulkAddOpen by remember { mutableStateOf(false) }
+    val trackIds = remember(tracks) { tracks.map { it.id } }
+    val albumLiked = remember(vm.likedIds, trackIds) { trackIds.isNotEmpty() && trackIds.all { it in vm.likedIds } }
     LaunchedEffect(album, artist) {
         val cached = withContext(Dispatchers.IO) { AlbumRepo.cached(context, album, artist) }
         if (cached != null) {
@@ -88,6 +96,37 @@ fun AlbumPage(vm: PlayerViewModel, album: String, artist: String, tracks: List<T
                     Spacer(Modifier.height(16.dp))
                     Text(album, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp))
                     Text(artist, color = TextDim, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (albumLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            str.likeAlbum,
+                            tint = if (albumLiked) Color(0xFFFF5C8A) else Color.White,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x18FFFFFF))
+                                .clickable {
+                                    if (albumLiked) {
+                                        for (id in trackIds) vm.toggleLike(id) // already-liked → unlike toggles them off
+                                    } else {
+                                        vm.addAllToPlaylist(com.nocturne.data.PlaylistsStore.LIKED_ID, trackIds)
+                                    }
+                                }
+                                .padding(10.dp),
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Icon(
+                            Icons.AutoMirrored.Rounded.PlaylistAdd, str.addAlbumToPlaylist,
+                            tint = Color.White,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x18FFFFFF))
+                                .clickable { bulkAddOpen = true }
+                                .padding(10.dp),
+                        )
+                    }
                     val desc = info?.description
                     if (!desc.isNullOrBlank()) {
                         ExpandableInfo(desc, expanded) { expanded = !expanded }
@@ -111,6 +150,9 @@ fun AlbumPage(vm: PlayerViewModel, album: String, artist: String, tracks: List<T
         if (loading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().statusBarsPadding(), color = Color.White, trackColor = Color(0x33FFFFFF))
         }
+    }
+    if (bulkAddOpen) {
+        AddTracksToPlaylistDialog(vm = vm, trackIds = trackIds, onDismiss = { bulkAddOpen = false })
     }
 }
 

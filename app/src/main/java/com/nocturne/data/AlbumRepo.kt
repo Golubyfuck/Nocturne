@@ -36,7 +36,7 @@ object AlbumRepo {
         if (isUnknown(album)) return null
         val query = listOf(album, artist, "album").filter { it.isNotBlank() }.joinToString(" ")
         val title = wikiSearch(query)
-        val desc = (title?.let { wikiArticle(it) } ?: "").take(6000)
+        val desc = trimBio(title?.let { wikiArticle(it) } ?: "")
 
         var coverPath: String? = null
         if (needCover) {

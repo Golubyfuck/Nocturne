@@ -6,8 +6,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,12 +40,12 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.nocturne.data.Track
 
-/** Album-art thumbnail with a neutral gradient placeholder. */
+/** Album-art thumbnail with a neutral gradient placeholder. Accepts Uri, File or any Coil model. */
 @Composable
-fun ArtThumb(uri: Uri?, size: Dp, corner: Dp) {
+fun ArtThumb(model: Any?, size: Dp, corner: Dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(corner)).background(Brush.linearGradient(ArtGradient))) {
-        if (uri != null) {
-            AsyncImage(model = uri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (model != null) {
+            AsyncImage(model = model, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }
@@ -69,13 +71,32 @@ fun PlayingBars(playing: Boolean, modifier: Modifier = Modifier, color: Color = 
 }
 
 /** A single track row: art + title/artist, with an animated indicator when it's the current track. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TrackRow(track: Track, active: Boolean, playing: Boolean, onClick: () -> Unit) {
+fun TrackRow(
+    track: Track,
+    active: Boolean,
+    playing: Boolean,
+    art: Any? = track.albumArtUri,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(8.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(
+                onClick = {
+                    haptics.light()
+                    onClick()
+                },
+                onLongClick = onLongClick?.let { lc -> { haptics.strong(); lc() } },
+            )
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtThumb(track.albumArtUri, 50.dp, 9.dp)
+        ArtThumb(art, 50.dp, 9.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(

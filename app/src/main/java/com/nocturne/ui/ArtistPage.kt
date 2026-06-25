@@ -76,9 +76,13 @@ fun ArtistPage(
         }
     }
 
-    val albums = remember(tracks) {
+    val albums = remember(tracks, vm.extraCovers) {
         tracks.groupBy { it.album.ifBlank { "Unknown Album" } }
-            .map { (k, v) -> Triple(k, v.firstOrNull { it.albumArtUri != null }?.albumArtUri, v) }
+            .map { (k, v) ->
+                val art: Any? = v.firstOrNull { it.albumArtUri != null }?.albumArtUri
+                    ?: v.firstNotNullOfOrNull { vm.artFor(it) }
+                Triple(k, art, v)
+            }
             .sortedBy { it.first.lowercase() }
     }
     val curId = vm.current?.id
@@ -102,7 +106,7 @@ fun ArtistPage(
             item { SectionLabel("Songs") }
             itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
                 Box(Modifier.padding(horizontal = 12.dp)) {
-                    TrackRow(t, active = t.id == curId, playing = vm.isPlaying) {
+                    TrackRow(t, active = t.id == curId, playing = vm.isPlaying, art = vm.artFor(t)) {
                         vm.playQueue(tracks, i)
                         onOpenNowPlaying()
                     }
@@ -139,7 +143,7 @@ private fun PhotoHeader(name: String, imagePath: String?) {
 }
 
 @Composable
-private fun AlbumCard(album: String, art: android.net.Uri?, onClick: () -> Unit) {
+private fun AlbumCard(album: String, art: Any?, onClick: () -> Unit) {
     Column(Modifier.width(130.dp).clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(4.dp)) {
         ArtThumb(art, 122.dp, 12.dp)
         Spacer(Modifier.height(6.dp))

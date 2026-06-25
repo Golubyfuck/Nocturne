@@ -1,7 +1,9 @@
 package com.nocturne.data
 
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /** A lyric line. timeMs is -1 for unsynced/plain lyrics. */
 data class LyricLine(val timeMs: Long, val text: String)
@@ -15,11 +17,42 @@ data class LyricsResult(val lines: List<LyricLine>, val synced: Boolean, val sta
  * Lyrics from LRCLIB (https://lrclib.net). Prefers time-synced lyrics, falls back to plain.
  * lrclib can be slow (~7s), so we use a generous timeout. Distinguishes "offline / unreachable"
  * from "reached but no lyrics" so the UI can say which. Blocking — call off the main thread.
+ *
+ * Results are cached at files/lyrics/{key}.json. A NOT_FOUND result is also cached so we don't
+ * re-query every play; OFFLINE is never cached (so the next play retries when the network is back).
  */
 object LyricsRepo {
     private const val TIMEOUT = 15000
 
-    fun fetch(title: String, artist: String, album: String, durationMs: Long): LyricsResult {
+    private fun dir(context: Context): File = File(context.filesDir, "lyrics").apply { if (!exists()) mkdirs() }
+
+    private fun key(title: String, artist: String, durationMs: Long): String {
+        val s = "$title|$artist|${durationMs / 1000}".lowercase()
+        return s.filter { it.isLetterOrDigit() }.take(24) + "_" + Integer.toHexString(s.hashCode())
+    }
+
+    fun cached(context: Context, title: String, artist: String, durationMs: Long): LyricsResult? {
+        val f = File(dir(context), key(title, artist, durationMs) + ".json")
+        if (!f.exists()) return null
+        return runCatching { decode(JSONObject(f.readText())) }.getOrNull()
+    }
+
+    /** Cache + LRCLIB lookup. Pass [context] non-null to read/write the on-disk cache. */
+    fun fetch(context: Context?, title: String, artist: String, album: String, durationMs: Long): LyricsResult {
+        if (context != null) cached(context, title, artist, durationMs)?.let { return it }
+
+        val res = fetchNetwork(title, artist, album, durationMs)
+        // Cache FOUND + NOT_FOUND. Skip OFFLINE so we retry next time.
+        if (context != null && res.state != LyricsState.OFFLINE) {
+            runCatching {
+                File(dir(context), key(title, artist, durationMs) + ".json").writeText(encode(res).toString())
+            }
+        }
+        return res
+    }
+
+    /** Network-only fetch; used by [fetch] and by anything that wants to bypass the cache. */
+    fun fetchNetwork(title: String, artist: String, album: String, durationMs: Long): LyricsResult {
         val t = if (title.isBlank() || title == "Unknown") "" else title
         val a = if (artist.isBlank() || artist == "Unknown artist") "" else artist
         if (t.isBlank()) return LyricsResult(emptyList(), false, LyricsState.NOT_FOUND)
@@ -33,6 +66,30 @@ object LyricsRepo {
             ?: return LyricsResult(emptyList(), false, LyricsState.OFFLINE)
         parseSearch(body)?.let { return it }
         return LyricsResult(emptyList(), false, LyricsState.NOT_FOUND)
+    }
+
+    private fun encode(r: LyricsResult): JSONObject {
+        val o = JSONObject()
+        o.put("synced", r.synced)
+        o.put("state", r.state.name)
+        val arr = JSONArray()
+        for (line in r.lines) {
+            arr.put(JSONObject().put("t", line.timeMs).put("s", line.text))
+        }
+        o.put("lines", arr)
+        return o
+    }
+
+    private fun decode(o: JSONObject): LyricsResult {
+        val state = runCatching { LyricsState.valueOf(o.optString("state", "FOUND")) }.getOrDefault(LyricsState.FOUND)
+        val synced = o.optBoolean("synced", false)
+        val arr = o.optJSONArray("lines") ?: JSONArray()
+        val lines = ArrayList<LyricLine>(arr.length())
+        for (i in 0 until arr.length()) {
+            val line = arr.getJSONObject(i)
+            lines.add(LyricLine(line.optLong("t", -1L), line.optString("s", "")))
+        }
+        return LyricsResult(lines, synced, state)
     }
 
     private fun readResult(o: JSONObject): LyricsResult? {

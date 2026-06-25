@@ -85,21 +85,24 @@ class DspAudioProcessor : BaseAudioProcessor() {
         val size = inputBuffer.remaining()
         val out = replaceOutputBuffer(size)
         val coeffs = cs
-        if (coeffs == null || !coeffs.active || channels != 2 || !pcmKnown) {
+        val mono = s.monoMix
+        // Bypass entirely only when EQ/HC are inactive AND mono mix is off.
+        if ((coeffs == null || !coeffs.active) && !mono || channels != 2 || !pcmKnown) {
             out.put(inputBuffer)
             out.flip()
             return
         }
         inputBuffer.order(ByteOrder.LITTLE_ENDIAN)
         out.order(ByteOrder.LITTLE_ENDIAN)
-        val left = coeffs.left
-        val right = coeffs.right
-        val pgl = coeffs.preGainL
-        val pgr = coeffs.preGainR
+        val left = coeffs?.left ?: emptyList()
+        val right = coeffs?.right ?: emptyList()
+        val pgl = coeffs?.preGainL ?: 1f
+        val pgr = coeffs?.preGainR ?: 1f
         if (isFloat) {
             while (inputBuffer.remaining() >= 8) {
                 var l = inputBuffer.float * pgl
                 var r = inputBuffer.float * pgr
+                if (mono) { val m = (l + r) * 0.5f; l = m; r = m }
                 for (i in lBank.indices) l = lBank[i].process(l, left[i])
                 for (i in rBank.indices) r = rBank[i].process(r, right[i])
                 out.putFloat(clip(l))
@@ -109,6 +112,7 @@ class DspAudioProcessor : BaseAudioProcessor() {
             while (inputBuffer.remaining() >= 4) {
                 var l = inputBuffer.short.toFloat() / 32768f * pgl
                 var r = inputBuffer.short.toFloat() / 32768f * pgr
+                if (mono) { val m = (l + r) * 0.5f; l = m; r = m }
                 for (i in lBank.indices) l = lBank[i].process(l, left[i])
                 for (i in rBank.indices) r = rBank[i].process(r, right[i])
                 out.putShort(toShort(clip(l)))

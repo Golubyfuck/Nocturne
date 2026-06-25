@@ -18,7 +18,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Replace with a real signing config before publishing:
+            //   signingConfig = signingConfigs.getByName("release")
+            // For now release builds are unsigned so `assembleRelease` runs on CI without secrets.
         }
     }
     compileOptions {
@@ -31,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -45,6 +54,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-service:2.8.7")
 
     // Media3 (ExoPlayer + MediaSession) for playback with a custom DSP AudioProcessor.
     implementation("androidx.media3:media3-exoplayer:1.4.1")

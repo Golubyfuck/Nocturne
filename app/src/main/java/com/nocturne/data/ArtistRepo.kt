@@ -36,7 +36,7 @@ object ArtistRepo {
     fun fetch(context: Context, artist: String): ArtistInfo? {
         if (isUnknown(artist)) return null
         val title = wikiSearch(artist)
-        val bio = (title?.let { wikiArticle(it) } ?: "").take(6000)
+        val bio = trimBio(title?.let { wikiArticle(it) } ?: "")
         val imgUrl = deezerArtistImage(artist) ?: title?.let { wikiImage(it) }
 
         var imagePath: String? = null
